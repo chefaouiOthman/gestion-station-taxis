@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi des demandes — Station de grands taxis</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px auto; max-width: 1240px; padding: 0 16px; color: #222; }
+        nav { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #ddd; }
+        nav a, .btn { text-decoration: none; padding: 6px 12px; border-radius: 4px; background: #1f4e79; color: #fff; font-size: 14px; display: inline-block; }
+        .alert { padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; }
+        .alert-success { background: #e6f4ea; border: 1px solid #81c995; color: #137333; }
+        .alert-error { background: #fce8e6; border: 1px solid #f28b82; color: #c5221f; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #e0e0e0; padding: 8px; text-align: left; font-size: 13px; vertical-align: top; }
+        th { background: #f1f3f4; }
+        .inline-form { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; padding: 6px; border: 1px solid #e6e6e6; border-radius: 4px; background: #fafafa; }
+        .inline-form input[type="text"], .inline-form select { padding: 4px 6px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; }
+        button { padding: 5px 10px; border: none; border-radius: 3px; background: #1f4e79; color: #fff; cursor: pointer; font-size: 12px; }
+        .btn-danger { background: #b3261e; }
+        .btn-warn { background: #b06000; }
+        .pagination { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+        .pagination a, .pagination span { padding: 5px 10px; border: 1px solid #ccc; border-radius: 4px; text-decoration: none; color: #222; font-size: 13px; }
+        .pagination .active { background: #1f4e79; color: #fff; border-color: #1f4e79; }
+        .muted { color: #666; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a th:href="@{/files-attente}">Files d'attente</a>
+    <a th:href="@{/demandes}">Demandes</a>
+    <a th:if="${roleUtilisateur == 'COURTIER'}" th:href="@{/demandes/nouvelle}">Créer une demande</a>
+</nav>
+
+<h1>Suivi des demandes</h1>
+
+<div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+<div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+<div th:if="${transmissionDemandeForm != null}" th:object="${transmissionDemandeForm}">
+    <div th:if="${#fields.hasErrors('*')}" class="alert alert-error">
+        <p th:each="err : ${#fields.errors('*')}" th:text="${err}"></p>
+    </div>
+</div>
+
+<div th:if="${decisionDemandeForm != null}" th:object="${decisionDemandeForm}">
+    <div th:if="${#fields.hasErrors('*')}" class="alert alert-error">
+        <p th:each="err : ${#fields.errors('*')}" th:text="${err}"></p>
+    </div>
+</div>
+
+<p th:if="${demandes.totalElements == 0}" class="muted">Aucune demande à afficher.</p>
+
+<table th:if="${demandes.totalElements > 0}">
+    <thead>
+    <tr>
+        <th>#</th>
+        <th>Type</th>
+        <th>Statut</th>
+        <th>File / Taxi</th>
+        <th>Demandeur</th>
+        <th>Date création</th>
+        <th>Date décision</th>
+        <th>Durée d'attente</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="suivi : ${demandes.content}" th:with="d=${suivi.demande}">
+        <td th:text="${d.id}">1</td>
+        <td>
+            <div th:text="${d.type}">PANNE</div>
+            <small th:if="${d.taxiRemplacant != null}" th:text="'Remplaçant : ' + ${d.taxiRemplacant.immatriculation}"></small>
+            <small th:if="${d.fileCible != null}" th:text="'File cible : ' + ${d.fileCible.destination}"></small>
+        </td>
+        <td>
+            <div th:text="${d.statut}">EN_ATTENTE</div>
+            <small th:if="${d.motifTransmission != null}" th:text="'Motif trans. : ' + ${d.motifTransmission}"></small>
+            <small th:if="${d.motifDecision != null}" th:text="'Motif déc. : ' + ${d.motifDecision}"></small>
+        </td>
+        <td>
+            <div th:if="${d.entreeFile != null && d.entreeFile.fileAttente != null}"
+                 th:text="${d.entreeFile.fileAttente.destination}"></div>
+            <small th:if="${d.entreeFile != null && d.entreeFile.taxi != null}"
+                   th:text="${d.entreeFile.taxi.immatriculation}"></small>
+        </td>
+        <td th:text="${d.demandeur != null ? d.demandeur.nom : '—'}">Nom</td>
+        <td th:text="${d.dateCreation != null ? #temporals.format(d.dateCreation, 'dd/MM/yyyy HH:mm') : '—'}"></td>
+        <td th:text="${d.dateDecision != null ? #temporals.format(d.dateDecision, 'dd/MM/yyyy HH:mm') : '—'}">—</td>
+        <td>
+            <span th:if="${suivi.dureeAttente == null}">—</span>
+            <span th:if="${suivi.dureeAttente != null}"
+                  th:text="${suivi.dureeAttente.toDays() > 0 ? suivi.dureeAttente.toDays() + ' j ' + suivi.dureeAttente.toHoursPart() + ' h ' + suivi.dureeAttente.toMinutesPart() + ' min' : (suivi.dureeAttente.toHours() > 0 ? suivi.dureeAttente.toHours() + ' h ' + suivi.dureeAttente.toMinutesPart() + ' min' : suivi.dureeAttente.toMinutes() + ' min')}">
+            </span>
+        </td>
+        <td>
+            <!-- COURTIER : transmission directe (délégué indisponible) et annulation sur EN_ATTENTE -->
+            <div th:if="${roleUtilisateur == 'COURTIER' && d.statut != null && d.statut.name() == 'EN_ATTENTE'}">
+                <form class="inline-form" th:action="@{/demandes/transmission}" th:object="${transmissionDemandeForm}" method="post">
+                    <input type="hidden" name="demandeId" th:value="${d.id}" />
+                    <input type="text" th:id="'motifTransmission-courtier-' + ${d.id}" th:field="*{motifTransmission}" maxlength="255" placeholder="Motif transmission (ex. Délégué absent)" required />
+                    <button type="submit" class="btn-warn">Transmettre au responsable</button>
+                </form>
+
+                <form class="inline-form" th:action="@{/demandes/{id}/annuler(id=${d.id})}" method="post">
+                    <button type="submit" class="btn-danger">Annuler</button>
+                </form>
+            </div>
+
+            <!-- DELEGUE : décision et transmission sur EN_ATTENTE ; reprise uniquement si transmetteur sur TRANSMISE -->
+            <div th:if="${roleUtilisateur == 'DELEGUE' && d.statut != null && d.statut.name() == 'EN_ATTENTE'}">
+                <form class="inline-form" th:action="@{/demandes/decision}" th:object="${decisionDemandeForm}" method="post">
+                    <input type="hidden" name="demandeId" th:value="${d.id}" />
+                    <select th:id="'accepter-delegue-' + ${d.id}" th:field="*{accepter}" required>
+                        <option value="">-- Décision --</option>
+                        <option value="true">Accepter</option>
+                        <option value="false">Refuser</option>
+                    </select>
+                    <input type="text" th:id="'motifDecision-delegue-' + ${d.id}" th:field="*{motifDecision}" maxlength="255" placeholder="Motif (facultatif)" />
+                    <button type="submit">Valider la décision</button>
+                </form>
+
+                <form class="inline-form" th:action="@{/demandes/transmission}" th:object="${transmissionDemandeForm}" method="post">
+                    <input type="hidden" name="demandeId" th:value="${d.id}" />
+                    <input type="text" th:id="'motifTransmission-delegue-' + ${d.id}" th:field="*{motifTransmission}" maxlength="255" placeholder="Motif de transmission *" required />
+                    <button type="submit" class="btn-warn">Transmettre</button>
+                </form>
+            </div>
+
+            <div th:if="${roleUtilisateur == 'DELEGUE' && d.statut != null && d.statut.name() == 'TRANSMISE' && d.transmisePar != null && d.transmisePar.id == utilisateurConnecteId}">
+                <form class="inline-form" th:action="@{/demandes/{id}/reprendre(id=${d.id})}" method="post">
+                    <button type="submit">Reprendre la demande</button>
+                </form>
+            </div>
+
+            <!-- RESPONSABLE_STATION : lecture seule sur EN_ATTENTE ; décision uniquement sur TRANSMISE -->
+            <div th:if="${roleUtilisateur == 'RESPONSABLE_STATION' && d.statut != null && d.statut.name() == 'TRANSMISE'}">
+                <form class="inline-form" th:action="@{/demandes/decision}" th:object="${decisionDemandeForm}" method="post">
+                    <input type="hidden" name="demandeId" th:value="${d.id}" />
+                    <select th:id="'accepter-responsable-' + ${d.id}" th:field="*{accepter}" required>
+                        <option value="">-- Décision --</option>
+                        <option value="true">Accepter</option>
+                        <option value="false">Refuser</option>
+                    </select>
+                    <input type="text" th:id="'motifDecision-responsable-' + ${d.id}" th:field="*{motifDecision}" maxlength="255" placeholder="Motif (facultatif)" />
+                    <button type="submit">Décider</button>
+                </form>
+            </div>
+
+            <span th:if="${roleUtilisateur == 'RESPONSABLE_STATION' && d.statut != null && d.statut.name() == 'EN_ATTENTE'}"
+                  class="muted">Lecture seule (en attente chez le délégué)</span>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+<div th:if="${demandes.totalPages > 1}" class="pagination">
+    <a th:if="${demandes.hasPrevious()}"
+       th:href="@{/demandes(page=${demandes.number - 1}, size=${demandes.size})}">Précédent</a>
+
+    <th:block th:each="i : ${#numbers.sequence(0, demandes.totalPages - 1)}">
+        <span th:if="${i == demandes.number}" class="active" th:text="${i + 1}">1</span>
+        <a th:if="${i != demandes.number}"
+           th:href="@{/demandes(page=${i}, size=${demandes.size})}"
+           th:text="${i + 1}">1</a>
+    </th:block>
+
+    <a th:if="${demandes.hasNext()}"
+       th:href="@{/demandes(page=${demandes.number + 1}, size=${demandes.size})}">Suivant</a>
+</div>
+
+</body>
+</html>
