@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="fr">
+<head th:replace="~{fragments/layout :: head('Historique des opérations')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0">Journal d'historique</h3>
+            <small class="text-muted" th:text="${pageHistorique.totalElements} + ' opération(s) trouvée(s)'">
+                0 opération(s)
+            </small>
+        </div>
+        <a th:href="@{/}" class="btn btn-outline-secondary btn-sm">Retour accueil</a>
+    </div>
+
+    <!-- Formulaire de filtrage multicritères -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">Filtres de recherche</div>
+        <div class="card-body">
+            <form th:action="@{/historique}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label for="secteurId" class="form-label small">Secteur</label>
+                    <select sec:authorize="hasRole('RESPONSABLE_STATION')"
+                            id="secteurId" name="secteurId" class="form-select form-select-sm">
+                        <option value="">-- Tous les secteurs --</option>
+                        <option th:each="sec : ${secteurs}"
+                                th:value="${sec.id}"
+                                th:text="${sec.nom}"
+                                th:selected="${secteurId != null and secteurId == sec.id}"></option>
+                    </select>
+                    <input sec:authorize="hasRole('DELEGUE')"
+                           type="text" class="form-control form-control-sm"
+                           th:value="${utilisateur.secteur != null ? utilisateur.secteur.nom : 'Aucun secteur'}"
+                           disabled>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="type" class="form-label small">Type d'opération</label>
+                    <select id="type" name="type" class="form-select form-select-sm">
+                        <option value="">-- Toutes les opérations --</option>
+                        <option th:each="t : ${typesOperation}"
+                                th:value="${t}"
+                                th:text="${t}"
+                                th:selected="${type != null and type == t}"></option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="du" class="form-label small">Du</label>
+                    <input type="date" id="du" name="du" class="form-control form-control-sm"
+                           th:value="${du}">
+                </div>
+
+                <div class="col-md-2">
+                    <label for="au" class="form-label small">Au</label>
+                    <input type="date" id="au" name="au" class="form-control form-control-sm"
+                           th:value="${au}">
+                </div>
+
+                <div class="col-md-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Filtrer</button>
+                    <a th:href="@{/historique}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tableau des traces d'audit -->
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Date &amp; Heure</th>
+                    <th>Opération</th>
+                    <th>Secteur</th>
+                    <th>Taxi</th>
+                    <th>Utilisateur</th>
+                    <th>Changement (Avant → Après)</th>
+                    <th>Motif</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${pageHistorique.empty}">
+                    <td colspan="7" class="text-center text-muted py-4">
+                        Aucune opération enregistrée pour ces critères.
+                    </td>
+                </tr>
+                <tr th:each="h : ${pageHistorique.content}">
+                    <td class="text-nowrap small"
+                        th:text="${#temporals.format(h.dateHeure, 'dd/MM/yyyy HH:mm:ss')}">28/11/2026 10:00:00</td>
+                    <td>
+                        <span class="badge bg-dark" th:text="${h.typeOperation}">OPERATION</span>
+                    </td>
+                    <td th:text="${h.secteur != null ? h.secteur.nom : 'Station'}">Secteur</td>
+                    <td>
+                        <span th:if="${h.taxi != null}" class="fw-semibold" th:text="${h.taxi.immatriculation}"></span>
+                        <span th:if="${h.taxi == null and h.entreeFile != null and h.entreeFile.taxi != null}"
+                              class="fw-semibold" th:text="${h.entreeFile.taxi.immatriculation}"></span>
+                        <span th:if="${h.taxi == null and (h.entreeFile == null or h.entreeFile.taxi == null)}"
+                              class="text-muted">-</span>
+                    </td>
+                    <td>
+                        <span th:text="${h.utilisateur.nom}">Utilisateur</span>
+                        <small class="text-muted" th:text="'(' + ${h.utilisateur.login} + ')'"></small>
+                    </td>
+                    <td class="small">
+                        <span th:if="${h.ancienneValeur != null or h.nouvelleValeur != null}">
+                            <span class="text-muted" th:text="${h.ancienneValeur != null ? h.ancienneValeur : '∅'}"></span>
+                            <span> → </span>
+                            <span class="fw-medium" th:text="${h.nouvelleValeur != null ? h.nouvelleValeur : '∅'}"></span>
+                        </span>
+                        <span th:if="${h.ancienneValeur == null and h.nouvelleValeur == null}"
+                              class="text-muted">-</span>
+                    </td>
+                    <td class="small" th:text="${h.motif != null ? h.motif : '-'}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center"
+             th:if="${pageHistorique.totalPages > 1}">
+            <small class="text-muted"
+                   th:text="'Page ' + (${pageHistorique.number} + 1) + ' sur ' + ${pageHistorique.totalPages}">
+                Page 1 sur 1
+            </small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${!pageHistorique.hasPrevious()} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/historique(page=${pageHistorique.number - 1}, secteurId=${secteurId}, type=${type}, du=${du}, au=${au})}">
+                            Précédent
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${!pageHistorique.hasNext()} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/historique(page=${pageHistorique.number + 1}, secteurId=${secteurId}, type=${type}, du=${du}, au=${au})}">
+                            Suivant
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
