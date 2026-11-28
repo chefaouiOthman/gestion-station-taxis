@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Files d'attente — Station de grands taxis</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px auto; max-width: 1100px; padding: 0 16px; color: #222; }
+        nav { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #ddd; }
+        nav a, .btn { text-decoration: none; padding: 6px 12px; border-radius: 4px; background: #1f4e79; color: #fff; font-size: 14px; display: inline-block; }
+        .btn-secondary { background: #4a6572; }
+        .alert { padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; }
+        .alert-success { background: #e6f4ea; border: 1px solid #81c995; color: #137333; }
+        .alert-error { background: #fce8e6; border: 1px solid #f28b82; color: #c5221f; }
+        .file-card { border: 1px solid #d9d9d9; border-radius: 6px; padding: 16px; margin-bottom: 20px; background: #fafafa; }
+        .file-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th, td { border: 1px solid #e0e0e0; padding: 8px 10px; text-align: left; font-size: 14px; }
+        th { background: #f1f3f4; }
+        .empty { color: #666; font-style: italic; margin: 6px 0; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a th:href="@{/files-attente}">Files d'attente</a>
+    <a th:href="@{/demandes}">Demandes</a>
+    <a th:if="${roleUtilisateur == 'COURTIER'}" th:href="@{/arrivees/nouvelle}">Enregistrer une arrivée</a>
+    <a th:if="${roleUtilisateur == 'COURTIER'}" th:href="@{/departs/nouveau}">Enregistrer un départ</a>
+    <a th:if="${roleUtilisateur == 'COURTIER'}" th:href="@{/demandes/nouvelle}">Créer une demande</a>
+</nav>
+
+<h1>Files d'attente</h1>
+
+<div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+<div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+<p th:if="${#lists.isEmpty(files)}" class="empty">Aucune file d'attente active n'est disponible dans votre périmètre.</p>
+
+<div th:each="vue : ${files}" class="file-card">
+    <div class="file-header">
+        <div>
+            <strong th:text="'Destination : ' + ${vue.fileAttente.destination}">Destination</strong>
+            <span th:if="${vue.fileAttente.secteur != null}"
+                  th:text="' — Secteur : ' + ${vue.fileAttente.secteur.nom}"></span>
+        </div>
+        <div th:if="${roleUtilisateur == 'COURTIER'}">
+            <a class="btn" th:href="@{/arrivees/nouvelle(fileAttenteId=${vue.fileAttente.id})}">Ajouter une arrivée</a>
+        </div>
+    </div>
+
+    <p th:if="${#lists.isEmpty(vue.entreesEnAttente)}" class="empty">
+        Aucun taxi en attente dans cette file.
+    </p>
+
+    <table th:if="${!#lists.isEmpty(vue.entreesEnAttente)}">
+        <thead>
+        <tr>
+            <th>Position</th>
+            <th>Ordre FIFO</th>
+            <th>Immatriculation du taxi</th>
+            <th>Capacité</th>
+            <th>Date d'arrivée</th>
+            <th th:if="${roleUtilisateur == 'COURTIER'}">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="entree, iterStat : ${vue.entreesEnAttente}">
+            <td th:text="${iterStat.count}">1</td>
+            <td th:text="${entree.ordre}">1</td>
+            <td th:text="${entree.taxi != null ? entree.taxi.immatriculation : '—'}">1234-A-1</td>
+            <td th:text="${entree.taxi != null ? entree.taxi.capacite + ' places' : '—'}">6 places</td>
+            <td th:text="${entree.dateArrivee != null ? #temporals.format(entree.dateArrivee, 'dd/MM/yyyy HH:mm') : '—'}">01/01/2026 08:00</td>
+            <td th:if="${roleUtilisateur == 'COURTIER'}">
+                <div class="actions">
+                    <a class="btn" th:href="@{/departs/nouveau(entreeFileId=${entree.id})}">Départ</a>
+                    <a class="btn btn-secondary" th:href="@{/demandes/nouvelle(entreeFileId=${entree.id})}">Demande</a>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

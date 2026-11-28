@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enregistrer une arrivée — Station de grands taxis</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px auto; max-width: 720px; padding: 0 16px; color: #222; }
+        nav { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #ddd; }
+        nav a { text-decoration: none; padding: 6px 12px; border-radius: 4px; background: #1f4e79; color: #fff; font-size: 14px; }
+        .alert-error { padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; background: #fce8e6; border: 1px solid #f28b82; color: #c5221f; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; }
+        input, select { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        .field-error { color: #c5221f; font-size: 13px; margin-top: 4px; }
+        .hint { color: #555; font-size: 13px; margin-top: 4px; }
+        .actions { display: flex; gap: 10px; margin-top: 20px; }
+        button { padding: 8px 16px; border: none; border-radius: 4px; background: #1f4e79; color: #fff; cursor: pointer; font-size: 14px; }
+        .btn-cancel { text-decoration: none; padding: 8px 16px; border-radius: 4px; background: #e0e0e0; color: #222; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a th:href="@{/files-attente}">Files d'attente</a>
+    <a th:href="@{/demandes}">Demandes</a>
+</nav>
+
+<h1>Enregistrer l'arrivée d'un taxi</h1>
+
+<div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+<form th:action="@{/arrivees}" th:object="${arriveeForm}" method="post">
+    <div th:if="${#fields.hasGlobalErrors()}" class="alert-error">
+        <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+    </div>
+
+    <div class="form-group">
+        <label for="taxiId">Identifiant du taxi *</label>
+        <input id="taxiId" type="number" min="1" th:field="*{taxiId}" required />
+        <div class="hint">Saisissez l'identifiant numérique d'un taxi actif et libre.</div>
+        <div class="field-error" th:if="${#fields.hasErrors('taxiId')}" th:errors="*{taxiId}"></div>
+    </div>
+
+    <div class="form-group">
+        <label for="fileAttenteId">File d'attente *</label>
+        <select id="fileAttenteId" th:field="*{fileAttenteId}" required>
+            <option value="">-- Sélectionner une file --</option>
+            <option th:each="vue : ${files}"
+                    th:value="${vue.fileAttente.id}"
+                    th:text="${vue.fileAttente.destination}">
+            </option>
+        </select>
+        <div class="field-error" th:if="${#fields.hasErrors('fileAttenteId')}" th:errors="*{fileAttenteId}"></div>
+    </div>
+
+    <div class="actions">
+        <button type="submit">Enregistrer l'arrivée</button>
+        <a class="btn-cancel" th:href="@{/files-attente}">Annuler</a>
+    </div>
+</form>
+
+</body>
+</html>

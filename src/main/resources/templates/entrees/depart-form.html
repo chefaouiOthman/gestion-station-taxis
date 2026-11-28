@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enregistrer un départ — Station de grands taxis</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px auto; max-width: 720px; padding: 0 16px; color: #222; }
+        nav { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #ddd; }
+        nav a { text-decoration: none; padding: 6px 12px; border-radius: 4px; background: #1f4e79; color: #fff; font-size: 14px; }
+        .alert-error { padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; background: #fce8e6; border: 1px solid #f28b82; color: #c5221f; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; }
+        input[type="number"], select { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; font-weight: normal; }
+        .field-error { color: #c5221f; font-size: 13px; margin-top: 4px; }
+        .hint { color: #555; font-size: 13px; margin-top: 4px; }
+        .actions { display: flex; gap: 10px; margin-top: 20px; }
+        button { padding: 8px 16px; border: none; border-radius: 4px; background: #1f4e79; color: #fff; cursor: pointer; font-size: 14px; }
+        .btn-cancel { text-decoration: none; padding: 8px 16px; border-radius: 4px; background: #e0e0e0; color: #222; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a th:href="@{/files-attente}">Files d'attente</a>
+    <a th:href="@{/demandes}">Demandes</a>
+</nav>
+
+<h1>Enregistrer le départ d'un taxi</h1>
+
+<div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+<form th:action="@{/departs}" th:object="${departForm}" method="post">
+    <div th:if="${#fields.hasGlobalErrors()}" class="alert-error">
+        <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+    </div>
+
+    <div class="form-group">
+        <label for="entreeFileId">Entrée de file *</label>
+        <select id="entreeFileId" th:field="*{entreeFileId}" required>
+            <option value="">-- Sélectionner un taxi en attente --</option>
+            <th:block th:each="vue : ${files}">
+                <option th:each="entree : ${vue.entreesEnAttente}"
+                        th:value="${entree.id}"
+                        th:text="${vue.fileAttente.destination + ' — Ordre ' + entree.ordre + ' — ' + (entree.taxi != null ? entree.taxi.immatriculation + ' (' + entree.taxi.capacite + ' places)' : 'Taxi #' + entree.id)}">
+                </option>
+            </th:block>
+        </select>
+        <div class="field-error" th:if="${#fields.hasErrors('entreeFileId')}" th:errors="*{entreeFileId}"></div>
+    </div>
+
+    <div class="form-group">
+        <label for="placesOccupees">Nombre de places occupées *</label>
+        <input id="placesOccupees" type="number" min="0" th:field="*{placesOccupees}" required />
+        <div class="field-error" th:if="${#fields.hasErrors('placesOccupees')}" th:errors="*{placesOccupees}"></div>
+    </div>
+
+    <div class="form-group">
+        <label class="checkbox-label" for="autoriserDepartNonPlein">
+            <input id="autoriserDepartNonPlein" type="checkbox" th:field="*{autoriserDepartNonPlein}" />
+            <span>Autoriser un départ non plein</span>
+        </label>
+        <div class="hint">Cette autorisation concerne uniquement le remplissage ; un départ hors ordre exige une exception FIFO acceptée.</div>
+        <div class="field-error" th:if="${#fields.hasErrors('autoriserDepartNonPlein')}" th:errors="*{autoriserDepartNonPlein}"></div>
+    </div>
+
+    <div class="actions">
+        <button type="submit">Enregistrer le départ</button>
+        <a class="btn-cancel" th:href="@{/files-attente}">Annuler</a>
+    </div>
+</form>
+
+</body>
+</html>
