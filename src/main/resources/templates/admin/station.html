@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Administration - Station')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container" style="max-width: 700px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Paramètres de la Station</h3>
+        <a th:href="@{/}" class="btn btn-outline-secondary btn-sm">Retour accueil</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form th:action="@{/admin/station/{id}(id=${station.id})}" method="post">
+                <div class="mb-3">
+                    <label class="form-label text-muted small">Identifiant technique</label>
+                    <input type="text" class="form-control" th:value="${station.id}" disabled>
+                </div>
+                <div class="mb-3">
+                    <label for="nom" class="form-label">Nom de la station</label>
+                    <input type="text" id="nom" name="nom" class="form-control"
+                           th:value="${station.nom}" maxlength="100" required>
+                </div>
+                <div class="mb-3">
+                    <span class="text-muted small">
+                        Nombre de secteurs rattachés : <strong th:text="${#lists.size(station.secteurs)}">0</strong>
+                    </span>
+                </div>
+                <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

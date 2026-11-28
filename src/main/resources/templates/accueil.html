@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Accueil')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+    <div class="p-4 mb-4 bg-white rounded shadow-sm border">
+        <h3 class="mb-1">Bienvenue, <span th:text="${utilisateur.login}">utilisateur</span></h3>
+        <p class="text-muted mb-0">
+            Profil connecté : <span class="badge bg-primary" th:text="${roleUtilisateur}">ROLE</span>
+        </p>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Files d'attente</h5>
+                    <p class="card-text text-muted small">Consulter les files FIFO par secteur, les positions et les mouvements.</p>
+                    <a th:href="@{/files-attente}" class="btn btn-outline-primary btn-sm">Accéder aux files</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Demandes exceptionnelles</h5>
+                    <p class="card-text text-muted small">Suivre et traiter les demandes de sortie temporaire ou d'annulation.</p>
+                    <a th:href="@{/demandes}" class="btn btn-outline-primary btn-sm">Voir les demandes</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Taxis &amp; Chauffeurs</h5>
+                    <p class="card-text text-muted small">Gérer le parc de taxis, les chauffeurs et leurs affectations.</p>
+                    <a th:href="@{/taxis}" class="btn btn-outline-secondary btn-sm me-1">Taxis</a>
+                    <a th:href="@{/chauffeurs}" class="btn btn-outline-secondary btn-sm">Chauffeurs</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4" th:if="${roleUtilisateur == 'DELEGUE' or roleUtilisateur == 'RESPONSABLE_STATION'}">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Journal d'historique</h5>
+                    <p class="card-text text-muted small">Consulter la traçabilité des opérations par secteur et par période.</p>
+                    <a th:href="@{/historique}" class="btn btn-outline-dark btn-sm">Consulter l'historique</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4" th:if="${roleUtilisateur == 'RESPONSABLE_STATION'}">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Gestion des files</h5>
+                    <p class="card-text text-muted small">Créer, configurer et activer ou désactiver les files d'attente.</p>
+                    <a th:href="@{/gestion-files}" class="btn btn-outline-warning btn-sm">Gérer les files</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4" th:if="${roleUtilisateur == 'RESPONSABLE_STATION'}">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Administration</h5>
+                    <p class="card-text text-muted small">Paramétrer la station, les secteurs et les comptes utilisateurs.</p>
+                    <a th:href="@{/admin/station}" class="btn btn-outline-danger btn-sm me-1">Station</a>
+                    <a th:href="@{/admin/secteurs}" class="btn btn-outline-danger btn-sm me-1">Secteurs</a>
+                    <a th:href="@{/admin/utilisateurs}" class="btn btn-outline-danger btn-sm">Utilisateurs</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

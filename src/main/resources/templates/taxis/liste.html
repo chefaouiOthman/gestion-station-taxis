@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="fr">
+<head th:replace="~{fragments/layout :: head('Parc Taxis')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Parc des Grands Taxis</h3>
+        <div>
+            <a th:href="@{/chauffeurs}" class="btn btn-outline-primary btn-sm me-1">Voir les chauffeurs</a>
+            <a th:href="@{/}" class="btn btn-outline-secondary btn-sm">Retour accueil</a>
+        </div>
+    </div>
+
+    <!-- Formulaire de création réservé au Courtier et au Délégué -->
+    <div class="card shadow-sm mb-4" sec:authorize="hasAnyRole('COURTIER', 'DELEGUE')">
+        <div class="card-header bg-white fw-semibold">Ajouter un nouveau taxi</div>
+        <div class="card-body">
+            <form th:action="@{/taxis}" method="post" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small">Immatriculation</label>
+                    <input type="text" name="immatriculation" class="form-control form-control-sm"
+                           placeholder="Ex. 12345-A-6" maxlength="20" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">Capacité (places)</label>
+                    <input type="number" name="capacite" class="form-control form-control-sm"
+                           value="6" min="1" max="20" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-success btn-sm w-100">Ajouter le taxi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Liste des taxis -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">Taxis enregistrés</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Immatriculation</th>
+                    <th>Capacité</th>
+                    <th>Chauffeur affecté en cours</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(taxis)}">
+                    <td colspan="6" class="text-center text-muted py-4">Aucun taxi enregistré.</td>
+                </tr>
+                <tr th:each="t : ${taxis}" th:with="aff=${affectationsActives[t.id]}">
+                    <td th:text="${t.id}">1</td>
+                    <td>
+                        <input type="text" name="immatriculation"
+                               th:form="'form-taxi-' + ${t.id}" class="form-control form-control-sm"
+                               th:value="${t.immatriculation}" maxlength="20" required>
+                    </td>
+                    <td style="max-width: 110px;">
+                        <input type="number" name="capacite"
+                               th:form="'form-taxi-' + ${t.id}" class="form-control form-control-sm"
+                               th:value="${t.capacite}" min="1" max="20" required>
+                    </td>
+                    <td>
+                        <!-- Si une affectation est en cours -->
+                        <div th:if="${aff != null}" class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge bg-primary" th:text="${aff.chauffeur.nomComplet}">Chauffeur</span>
+                            <small class="text-muted"
+                                   th:text="'depuis ' + ${#temporals.format(aff.dateDebut, 'dd/MM/yyyy HH:mm')}"></small>
+                            <form sec:authorize="hasRole('COURTIER')"
+                                  th:action="@{/taxis/affectations/{affId}/cloturer(affId=${aff.id})}"
+                                  method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2">Clôturer</button>
+                            </form>
+                        </div>
+
+                        <!-- Si aucun chauffeur n'est affecté -->
+                        <div th:if="${aff == null}">
+                            <form sec:authorize="hasRole('COURTIER')"
+                                  th:if="${t.actif}"
+                                  th:action="@{/taxis/{id}/chauffeur(id=${t.id})}"
+                                  method="post" class="d-flex gap-1 align-items-center">
+                                <select name="chauffeurId" class="form-select form-select-sm" required>
+                                    <option value="">-- Chauffeur libre --</option>
+                                    <option th:each="cd : ${chauffeursDisponibles}"
+                                            th:value="${cd.id}"
+                                            th:text="${cd.nomComplet}"></option>
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm">Affecter</button>
+                            </form>
+                            <span sec:authorize="hasRole('COURTIER')" th:unless="${t.actif}"
+                                  class="text-muted small fst-italic">Taxi inactif</span>
+                            <span sec:authorize="!hasRole('COURTIER')"
+                                  class="text-muted small fst-italic">Aucun chauffeur affecté</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span th:if="${t.actif}" class="badge bg-success">Actif</span>
+                        <span th:unless="${t.actif}" class="badge bg-secondary">Inactif</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <form th:id="'form-taxi-' + ${t.id}"
+                              th:action="@{/taxis/{id}/modifier(id=${t.id})}"
+                              method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Enregistrer</button>
+                        </form>
+                        <form sec:authorize="hasRole('RESPONSABLE_STATION')"
+                              th:action="@{/taxis/{id}/etat(id=${t.id})}"
+                              method="post" class="d-inline ms-1">
+                            <button type="submit"
+                                    th:class="${t.actif} ? 'btn btn-outline-danger btn-sm' : 'btn btn-outline-success btn-sm'"
+                                    th:text="${t.actif} ? 'Désactiver' : 'Activer'">
+                                Basculer
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Historique des affectations -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">Historique des affectations Chauffeur / Taxi</div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Taxi</th>
+                    <th>Chauffeur</th>
+                    <th>Carte Pro</th>
+                    <th>Date début</th>
+                    <th>Date fin</th>
+                    <th>État</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(historiqueAffectations)}">
+                    <td colspan="6" class="text-center text-muted py-3">Aucune affectation enregistrée.</td>
+                </tr>
+                <tr th:each="h : ${historiqueAffectations}">
+                    <td class="fw-semibold" th:text="${h.taxi.immatriculation}">12345-A-6</td>
+                    <td th:text="${h.chauffeur.nomComplet}">Nom Chauffeur</td>
+                    <td th:text="${h.chauffeur.carteProfessionnelle}">CP-001</td>
+                    <td th:text="${#temporals.format(h.dateDebut, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                    <td th:text="${h.dateFin != null ? #temporals.format(h.dateFin, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+                    <td>
+                        <span th:if="${h.dateFin == null}" class="badge bg-success">En cours</span>
+                        <span th:unless="${h.dateFin == null}" class="badge bg-secondary">Clôturée</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
