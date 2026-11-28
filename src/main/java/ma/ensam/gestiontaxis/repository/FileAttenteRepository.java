@@ -18,8 +18,8 @@ import java.util.Optional;
  * <ul>
  *   <li>RG1–RG2 : une destination n'existe qu'une fois par secteur (contrainte SQL) ; on n'accède
  *       qu'aux files actives pour les opérations métier.</li>
- *   <li>RG6 : une arrivée exige une file active dans le secteur de l'utilisateur.</li>
- *   <li>RG11 (changement de destination) : la file cible doit appartenir au même secteur que
+ *   <li>RG7 : une arrivée exige une file active dans le secteur de l'utilisateur.</li>
+ *   <li>RG13 (changement de destination avec remplacement) : la file cible doit appartenir au même secteur que
  *       la file d'origine, et être active.</li>
  * </ul>
  */

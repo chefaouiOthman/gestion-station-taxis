@@ -1,8 +1,6 @@
 package ma.ensam.gestiontaxis.repository;
 
 import ma.ensam.gestiontaxis.entity.EntreeFile;
-import ma.ensam.gestiontaxis.entity.FileAttente;
-import ma.ensam.gestiontaxis.entity.Taxi;
 import ma.ensam.gestiontaxis.enums.EtatEntree;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,9 +20,9 @@ import java.util.Optional;
  * <p>
  * Règles métier soutenues :
  * <ul>
- *   <li>RG3–RG5 : un taxi n'a qu'une entrée EN_ATTENTE ; ordre FIFO conservé.</li>
- *   <li>RG8 : le premier de file est celui dont l'ordre est le plus petit parmi EN_ATTENTE.</li>
- *   <li>RG11–RG13 : calcul du prochain ordre lors d'une arrivée ou d'un remplacement.</li>
+ *   <li>RG4 : un taxi n'a qu'une entrée EN_ATTENTE ; ordre FIFO conservé.</li>
+ *   <li>RG4 : le premier de file est celui dont l'ordre est le plus petit parmi EN_ATTENTE.</li>
+ *   <li>RG13 : calcul du prochain ordre lors d'une arrivée ou d'un remplacement.</li>
  * </ul>
  * <p>
  * <strong>Note :</strong> {@code findByTaxi_IdAndEtat} ne doit être appelé par les services

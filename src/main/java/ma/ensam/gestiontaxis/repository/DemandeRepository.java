@@ -48,7 +48,7 @@ public interface DemandeRepository extends JpaRepository<Demande, Long> {
      * Vérifie si une demande d'un type et statut précis existe pour une entrée de file.
      * <p>
      * Utilisé notamment pour vérifier qu'une demande {@code EXCEPTION_FIFO} au statut
-     * {@code ACCEPTEE} est bien présente avant d'autoriser un départ hors ordre (RG9).
+     * {@code ACCEPTEE} est bien présente avant d'autoriser un départ hors ordre (RG10).
      *
      * @param entreeFileId identifiant de l'entrée de file
      * @param type         type de demande recherché

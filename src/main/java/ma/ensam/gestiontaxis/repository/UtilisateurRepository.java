@@ -17,7 +17,7 @@ import java.util.Optional;
  * <ul>
  *   <li>RG14–RG18 : seul le délégué du secteur décide normalement ; le responsable décide
  *       après transmission ; le courtier ne décide jamais.</li>
- *   <li>RG22 : désactivation logique plutôt que suppression physique.</li>
+ *   <li>RG23 : désactivation logique plutôt que suppression physique.</li>
  *   <li>Au plus un délégué actif par secteur, vérifiée par le service à partir du résultat
  *       de {@link #findAllBySecteur_IdAndRoleAndActifTrue} (liste pouvant contenir 0, 1
  *       ou plus d'éléments).</li>
@@ -36,6 +36,15 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
      * @return l'utilisateur actif, ou {@code Optional.empty()}
      */
     Optional<Utilisateur> findByIdAndActifTrue(Long utilisateurId);
+
+    /**
+     * Retourne un utilisateur actif à partir de son login d'authentification.
+     * Utilisé par {@code CurrentUserService} pour recharger l'utilisateur connecté.
+     *
+     * @param login login de l'utilisateur
+     * @return l'utilisateur actif, ou {@code Optional.empty()}
+     */
+    Optional<Utilisateur> findByLoginAndActifTrue(String login);
 
     /**
      * Retourne tous les utilisateurs actifs d'un secteur ayant un rôle précis.

@@ -18,8 +18,9 @@ import java.util.Optional;
  * <p>
  * Règles métier soutenues :
  * <ul>
- *   <li>RG6 : une arrivée exige une affectation chauffeur en cours pour le taxi.</li>
- *   <li>RG7 : au plus une affectation en cours par taxi (vérifiée également par le service).</li>
+ *   <li>RG6 : historique des affectations taxi/chauffeur ; au plus une affectation en cours
+ *       par taxi (vérifiée également par le service).</li>
+ *   <li>RG7 : une arrivée exige une affectation chauffeur en cours pour le taxi.</li>
  *   <li>RG8 : le chauffeur réellement parti est enregistré dans {@code Depart}, pas dans
  *       {@code EntreeFile} ; l'affectation courante est lue via ce repository.</li>
  * </ul>

@@ -14,8 +14,8 @@ import java.util.Optional;
  * <p>
  * Règles métier soutenues :
  * <ul>
- *   <li>RG6 : une arrivée exige un taxi actif.</li>
- *   <li>RG22 : désactivation logique plutôt que suppression physique (via le champ {@code actif}).</li>
+ *   <li>RG7 : une arrivée exige un taxi actif.</li>
+ *   <li>RG23 : désactivation logique plutôt que suppression physique (via le champ {@code actif}).</li>
  * </ul>
  */
 public interface TaxiRepository extends JpaRepository<Taxi, Long> {
