@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Administration - Utilisateurs')}"></head>
+<body class="bg-light">
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Gestion des Utilisateurs</h3>
+        <a th:href="@{/}" class="btn btn-outline-secondary btn-sm">Retour accueil</a>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">Créer un compte utilisateur</div>
+        <div class="card-body">
+            <form th:action="@{/admin/utilisateurs}" method="post" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small">Nom complet</label>
+                    <input type="text" name="nom" class="form-control form-control-sm"
+                           placeholder="Ex. Ahmed Benali" maxlength="100" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Login</label>
+                    <input type="text" name="login" class="form-control form-control-sm"
+                           placeholder="Ex. courtier1" maxlength="50" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Mot de passe</label>
+                    <input type="password" name="motDePasse" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Rôle</label>
+                    <select name="role" class="form-select form-select-sm" required>
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Secteur (obligatoire Courtier/Délégué)</label>
+                    <select name="secteurId" class="form-select form-select-sm">
+                        <option value="">-- Aucun secteur --</option>
+                        <option th:each="sec : ${secteursActifs}"
+                                th:value="${sec.id}"
+                                th:text="${sec.nom}"></option>
+                    </select>
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-success btn-sm">Créer le compte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">Comptes existants</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Nom</th>
+                    <th>Login</th>
+                    <th>Rôle</th>
+                    <th>Secteur</th>
+                    <th>Nouveau mot de passe</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${utilisateurs}">
+                    <td th:text="${u.id}">1</td>
+                    <td>
+                        <input type="text" name="nom" th:form="'form-user-' + ${u.id}"
+                               class="form-control form-control-sm" th:value="${u.nom}" required>
+                    </td>
+                    <td>
+                        <input type="text" name="login" th:form="'form-user-' + ${u.id}"
+                               class="form-control form-control-sm" th:value="${u.login}" required>
+                    </td>
+                    <td>
+                        <select name="role" th:form="'form-user-' + ${u.id}"
+                                class="form-select form-select-sm" required>
+                            <option th:each="r : ${roles}"
+                                    th:value="${r}"
+                                    th:text="${r}"
+                                    th:selected="${r == u.role}"></option>
+                        </select>
+                    </td>
+                    <td>
+                        <select name="secteurId" th:form="'form-user-' + ${u.id}"
+                                class="form-select form-select-sm">
+                            <option value="">-- Aucun --</option>
+                            <option th:each="sec : ${secteursActifs}"
+                                    th:value="${sec.id}"
+                                    th:text="${sec.nom}"
+                                    th:selected="${u.secteur != null and u.secteur.id == sec.id}"></option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="password" name="nouveauMotDePasse" th:form="'form-user-' + ${u.id}"
+                               class="form-control form-control-sm" placeholder="(inchangé)">
+                    </td>
+                    <td>
+                        <span th:if="${u.actif}" class="badge bg-success">Actif</span>
+                        <span th:unless="${u.actif}" class="badge bg-secondary">Désactivé</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <form th:id="'form-user-' + ${u.id}"
+                              th:action="@{/admin/utilisateurs/{id}/modifier(id=${u.id})}"
+                              method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Enregistrer</button>
+                        </form>
+
+                        <form th:if="${u.id != utilisateurConnecteId}"
+                              th:action="@{/admin/utilisateurs/{id}/etat(id=${u.id})}"
+                              method="post" class="d-inline ms-1">
+                            <button type="submit"
+                                    th:class="${u.actif} ? 'btn btn-outline-danger btn-sm' : 'btn btn-outline-success btn-sm'"
+                                    th:text="${u.actif} ? 'Désactiver' : 'Activer'">
+                                Basculer
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
